@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>PawShare</title>
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="apple-touch-icon" href="/favicon.png" />
+<link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<!-- ===== Landing ===== -->
+<div id="landing" class="landing hidden">
+  <div class="landing-bg"></div>
+  <div class="landing-grid"></div>
+
+  <div class="landing-shell">
+    <div class="landing-mark">
+      <span class="mark-text">pawshare</span>
+    </div>
+
+    <h1 class="landing-title">
+      Your private<br/>
+      <span class="accent">file vault.</span>
+    </h1>
+    <p class="landing-sub">
+      File &amp; video hosting backed by your own Telegram channel.
+      No tracking. No accounts but yours.
+    </p>
+
+    <div class="landing-actions">
+      <button class="lp-btn lp-btn-primary" id="lp-login-btn">
+        <span>Sign in</span>
+      </button>
+      <button class="lp-btn lp-btn-ghost" id="lp-setup-btn">
+        <span>Create vault</span>
+        <span class="lp-btn-sub">first-time setup</span>
+      </button>
+    </div>
+
+    <div class="landing-meta">
+      <span class="meta-pill">End-to-end encrypted</span>
+    </div>
+  </div>
+
+  <div class="landing-foot">v1.0 &middot; personal use</div>
+</div>
+
+<!-- ===== Modal shell (login / wizard) ===== -->
+<div id="modal" class="modal hidden">
+  <div class="modal-backdrop"></div>
+  <div class="modal-card" id="modal-card">
+    <button class="modal-close" id="modal-close" aria-label="Close">&times;</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- ===== Confirm dialog ===== -->
+<div id="confirm" class="confirm hidden" aria-hidden="true">
+  <div class="confirm-backdrop"></div>
+  <div class="confirm-card" role="dialog" aria-modal="true">
+    <div class="confirm-icon" id="confirm-icon">?</div>
+    <h3 class="confirm-title" id="confirm-title">Are you sure?</h3>
+    <p class="confirm-msg" id="confirm-msg"></p>
+    <div class="confirm-actions">
+      <button class="cf-btn cf-cancel" id="confirm-cancel">cancel</button>
+      <button class="cf-btn cf-ok" id="confirm-ok">yes, del</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Toast ===== -->
+<div id="toast-wrap" class="toast-wrap"></div>
+
+<!-- ===== Login template ===== -->
+<template id="tpl-login">
+  <div class="auth-form">
+    <h2>Sign in</h2>
+    <p class="sub">Authenticate to your PawShare vault.</p>
+    <label>USERNAME</label>
+    <input id="li-user" autocomplete="username" />
+    <label>PASSWORD</label>
+    <input id="li-pass" type="password" autocomplete="current-password" />
+    <button class="btn-primary" id="li-go">Sign in</button>
+    <p class="form-err" id="li-err"></p>
+    <p class="muted small">No account? <a href="#" id="li-to-setup">Run setup</a></p>
+  </div>
+</template>
+
+<!-- ===== Wizard step templates ===== -->
+<template id="tpl-step-creds">
+  <div class="wiz-step">
+    <div class="step-tag">STEP 1 / 5</div>
+    <h2>Choose account</h2>
+    <p class="sub">This account stores your file metadata and your Telegram credentials securely.</p>
+    <label>USERNAME</label>
+    <div class="input-row">
+      <input id="su-user" autocomplete="username" />
+      <span id="su-user-status" class="check-pill"></span>
+    </div>
+    <p class="muted small">3–32 chars, letters / digits / underscore.</p>
+    <label>PASSWORD</label>
+    <input id="su-pass" type="password" autocomplete="new-password" />
+    <p class="muted small">Minimum 8 characters.</p>
+    <button class="btn-primary" id="su-next">Continue</button>
+    <p class="form-err" id="su-err"></p>
+  </div>
+</template>
+
+<template id="tpl-step-have-tg">
+  <div class="wiz-step">
+    <div class="step-tag">STEP 2 / 5</div>
+    <h2>Telegram present?</h2>
+    <p class="sub">PawShare stores encrypted chunks in a private channel on a Telegram account you control.</p>
+    <div class="yes-no">
+      <button class="big-choice yes" data-ans="yes"><span class="bc-emoji">[ y ]</span> Yes, I have one</button>
+      <button class="big-choice no" data-ans="no"><span class="bc-emoji">[ n ]</span> No, not yet</button>
+    </div>
+    <p class="muted tip">Tip: use an <strong>alt account</strong> dedicated to PawShare.</p>
+  </div>
+</template>
+
+<template id="tpl-step-create-tg">
+  <div class="wiz-step">
+    <div class="step-tag">STEP 2 / 5</div>
+    <h2>Create Telegram</h2>
+    <p class="sub">Open Telegram and create a free account (we recommend an alt number).</p>
+    <a class="big-link" href="https://telegram.org/" target="_blank" rel="noopener">Open Telegram</a>
+    <p class="muted">Once your account is set up, come back and click Done.</p>
+    <button class="btn-primary" id="su-tg-done">Done</button>
+  </div>
+</template>
+
+<template id="tpl-step-channel">
+  <div class="wiz-step">
+    <div class="step-tag">STEP 3 / 5</div>
+    <h2>Private channel</h2>
+    <p class="sub">All your encrypted file chunks will live in this private channel.</p>
+    <ol class="how-to">
+      <li>Open Telegram &mdash; tap the pencil/menu &mdash; <b>New Channel</b>.</li>
+      <li>Pick any name (e.g. <code>PawShare Vault</code>).</li>
+      <li>When asked, choose <b>Private channel</b>.</li>
+      <li>Skip adding members. You can leave it as just yourself.</li>
+    </ol>
+    <button class="btn-primary" id="su-chan-done">Channel created</button>
+  </div>
+</template>
+
+<template id="tpl-step-bot">
+  <div class="wiz-step">
+    <div class="step-tag">STEP 4 / 5</div>
+    <h2>Spawn bot</h2>
+    <p class="sub">A bot acts as PawShare's worker — it uploads &amp; downloads files in your channel.</p>
+    <ol class="how-to">
+      <li>In Telegram, search for <code>@BotFather</code> and start a chat.</li>
+      <li>Send <code>/newbot</code> and follow the prompts (name + username).</li>
+      <li>BotFather replies with a <b>bot token</b> like <code>1234567:ABC-DEF...</code> — copy it somewhere safe.</li>
+      <li>Add your new bot to your private channel as an <b>Admin</b>.</li>
+      <li>Give it permission to <b>Post Messages</b> and <b>Delete Messages</b>.</li>
+    </ol>
+    <a class="small-link" href="https://t.me/BotFather" target="_blank" rel="noopener">open @BotFather</a>
+    <button class="btn-primary" id="su-bot-done">Bot is ready</button>
+  </div>
+</template>
+
+<template id="tpl-step-channel-id">
+  <div class="wiz-step">
+    <div class="step-tag">STEP 5 / 5</div>
+    <h2>Channel ID</h2>
+    <p class="sub">PawShare needs the numeric ID of your private channel (looks like <code>-1001234567890</code>).</p>
+    <ol class="how-to">
+      <li>In your private channel, send any message.</li>
+      <li>Forward that message to <code>@userinfobot</code> (or <code>@JsonDumpBot</code>).</li>
+      <li>It will reply with the channel's ID. It starts with <b>-100</b>.</li>
+    </ol>
+    <p class="muted">Got everything? Enter your credentials below — we'll test them and lock them in.</p>
+    <label>BOT TOKEN</label>
+    <input id="su-bot-token" placeholder="1234567:ABC-DEF...." autocomplete="off" />
+    <label>CHANNEL ID</label>
+    <input id="su-chan-id" placeholder="-1001234567890" autocomplete="off" />
+    <button class="btn-primary" id="su-finish">Test &amp; finish</button>
+    <p class="form-err" id="su-finish-err"></p>
+  </div>
+</template>
+
+<template id="tpl-step-done">
+  <div class="wiz-step done-step">
+    <div class="big-check">[ ok ]</div>
+    <h2>Linked</h2>
+    <p class="sub">Welcome to PawShare. Loading vault&hellip;</p>
+  </div>
+</template>
+
+<!-- ===== App ===== -->
+<div id="app" class="hidden">
+
+  <header>
+    <button class="hdr-menu" id="hdr-menu" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="brand">PawShare</div>
+    <div class="header-right">
+      <span class="dot-tag" id="hdr-tg"><span class="dot off"></span> TG</span>
+      <span class="hdr-stats" id="hdr-stats"></span>
+      <span class="hdr-user" id="hdr-user"></span>
+      <button class="hdr-logout" id="hdr-logout">logout</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="section-label">ACCOUNTS</div>
+      <div class="account" id="account-tg"></div>
+
+      <div class="section-label">NAVIGATION</div>
+      <nav class="nav">
+        <button class="nav-btn active" data-view="upload">Upload</button>
+        <button class="nav-btn" data-view="files">My Files</button>
+        <button class="nav-btn" data-view="videos">My Videos</button>
+        <button class="nav-btn" data-view="settings">Settings</button>
+      </nav>
+
+      <div class="warning-box">
+        <p><span class="warn-ico">&#9888;</span> PERSONAL USE ONLY</p>
+        <p>Use an alternate Telegram account / bot to avoid risk on your main account.</p>
+      </div>
+    </aside>
+    <div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+    <main id="main"></main>
+  </div>
+</div>
+
+<!-- Templates -->
+<template id="tpl-upload">
+  <div class="upload-grid">
+
+    <div class="panel" id="panel-file">
+      <div class="panel-head">
+        <span>File upload</span>
+        <span class="status-pill" id="file-status"></span>
+      </div>
+
+      <div class="seg-tabs">
+        <button class="seg active" data-seg="local">Local file</button>
+        <button class="seg" data-seg="url">From URL</button>
+      </div>
+
+      <div class="seg-pane" data-pane="local">
+        <div class="dropzone" id="file-drop">
+          <input type="file" id="file-input" hidden />
+          <p class="dz-title">Drop file here</p>
+          <p class="dz-sub">or click to browse</p>
+          <p class="dz-meta" id="file-meta">Files &amp; images only — no videos</p>
+        </div>
+      </div>
+
+      <div class="seg-pane hidden" data-pane="url">
+        <label class="label">Source URL</label>
+        <input type="url" id="url-input" placeholder="https://example.com/cat.gif" />
+        <p class="dz-meta">We'll fetch the file, encrypt it, and store it in your Telegram channel.</p>
+        <div id="url-status" class="muted small"></div>
+      </div>
+
+      <div class="form-block">
+        <div class="label">Expiry</div>
+        <div class="expiry-row" data-target="file"></div>
+      </div>
+      <button class="btn-primary" id="file-upload-btn">Upload file</button>
+    </div>
+
+    <div class="panel" id="panel-video">
+      <div class="panel-head">
+        <span>Video upload</span>
+        <span class="status-pill" id="video-status"></span>
+      </div>
+
+      <div class="seg-tabs">
+        <button class="seg active" data-seg="vlocal" data-group="video">Local file</button>
+        <button class="seg" data-seg="vurl" data-group="video">From URL</button>
+      </div>
+
+      <div class="seg-pane" data-pane="vlocal">
+        <div class="dropzone" id="video-drop">
+          <input type="file" id="video-input" accept="video/*" hidden />
+          <p class="dz-title">Drop video here</p>
+          <p class="dz-sub">or click to browse</p>
+          <p class="dz-meta">MP4 / MOV / MKV — lossless via Telegram</p>
+        </div>
+      </div>
+
+      <div class="seg-pane hidden" data-pane="vurl">
+        <label class="label">Source URL</label>
+        <input type="url" id="vurl-input" placeholder="https://example.com/clip.mp4" />
+        <p class="dz-meta">We'll download the video, encrypt it, and store it in your channel.</p>
+        <div id="vurl-status" class="muted small"></div>
+      </div>
+
+      <div class="form-block">
+        <div class="label">Video title</div>
+        <input type="text" id="video-title" placeholder="My cool video" />
+      </div>
+      <div class="form-block">
+        <div class="label">Expiry</div>
+        <div class="expiry-row" data-target="video"></div>
+      </div>
+      <button class="btn-primary" id="video-upload-btn">Upload video</button>
+    </div>
+
+  </div>
+</template>
+
+<template id="tpl-list">
+  <div class="list-view">
+    <div class="list-head">
+      <h2 id="list-title"></h2>
+      <div class="list-totals" id="list-totals"></div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead id="list-thead"></thead>
+        <tbody id="list-tbody"></tbody>
+      </table>
+    </div>
+    <div class="pager" id="list-pager"></div>
+  </div>
+</template>
+
+<template id="tpl-settings">
+  <div class="settings-view">
+    <h2>Settings</h2>
+    <h3>— Account</h3>
+    <div class="form-block">
+      <div class="label">signed in as</div>
+      <p class="muted small"><span id="set-user"></span></p>
+    </div>
+    <div class="form-block">
+      <div class="label">default expiry</div>
+      <div class="expiry-row" data-target="default"></div>
+    </div>
+
+    <h3>— Danger zone</h3>
+    <button class="btn-danger" id="btn-disconnect-all">disconnect telegram</button>
+    <button class="btn-danger" id="btn-logout">sign out</button>
+  </div>
+</template>
+
+<div id="overlay" class="overlay hidden">
+  <div class="overlay-card">
+    <button class="overlay-close" id="overlay-close">close</button>
+    <video id="overlay-video" controls playsinline></video>
+    <p class="overlay-title" id="overlay-title"></p>
+    <p class="overlay-url" id="overlay-url"></p>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: pawshare
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: BASE_URL
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHANNEL_ID
+        sync: false
+      - key: FILE_ENCRYPTION_KEY
+        sync: false
